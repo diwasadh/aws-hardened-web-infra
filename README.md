@@ -1,3 +1,9 @@
+# Hardened Multi-Tier AWS Infrastructure & DevSecOps Pipeline
+
+Automated, security-hardened AWS web infrastructure provisioned with **Terraform**, validated via **GitHub Actions + tfsec**, and managed without SSH using **AWS Systems Manager (SSM)**.
+
+## Architecture
+
 ```mermaid
 flowchart TB
     User([End User / Browser]) -->|HTTP :80| IGW[Internet Gateway]
@@ -20,3 +26,17 @@ flowchart TB
     SSM <-->|Encrypted Tunnel| VPCE
     EC2 -.->|Assumes Role| IAM[IAM Instance Profile<br/>AmazonSSMManagedInstanceCore]
 ```
+
+Key Security & Compliance Controls (NIST / CIS Aligned)
+
+• Network Segmentation: Compute resides in isolated private subnets with zero public IP assignment; only the ALB sits in public subnets.
+• Zero-SSH Bastionless Access: Inbound port 22 is completely closed; administrative access uses IAM-authenticated SSM Session Manager over private VPC Interface Endpoints.
+• Least Privilege & Metadata Hardening: Enforces IMDSv2 (http_tokens = "required"), runs the web service as unprivileged nobody, and uses scoped IAM instance profiles.
+• DevSecOps CI/CD: GitHub Actions runs tfsec static security analysis, terraform validate, and terraform plan on every PR/push, storing encrypted remote state in S3 with native state locking.
+
+Repository Structure
+
+• terraform/ — Modular IaC (vpc.tf, security.tf, compute.tf, monitoring.tf, main.tf)
+• .github/workflows/deploy.yml — Automated tfsec scan and Terraform deployment pipeline
+• app/ — Lightweight Python HTTP service and hardened non-root Dockerfile
+• docs/RUNBOOK.md — Incident response SOP for troubleshooting 502 Bad Gateway alerts
